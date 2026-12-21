@@ -1,0 +1,14 @@
+# Environment variables
+.env
+.env.*
+
+# Go
+/vendor/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
