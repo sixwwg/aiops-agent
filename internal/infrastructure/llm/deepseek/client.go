@@ -40,7 +40,7 @@ func (dc *DeepSeekClient) Chat(
 	}
 
 	// 2. 转换请求参数
-	deepSeekReq, err := toChatRequest(&req)
+	deepSeekReq, err := toDeepseekChatRequest(&req)
 	if err != nil {
 		return nil, fmt.Errorf("转换 DeepSeek 请求失败: %w", err)
 	}
@@ -94,5 +94,5 @@ func (dc *DeepSeekClient) Chat(
 	}
 
 	// 9. 转换成内部统一响应
-	return toChatResponse(dcResponse)
+	return toDeepseekChatResponse(dcResponse)
 }

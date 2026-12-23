@@ -4,13 +4,12 @@ import (
 	"aiops-agent/internal/domain/llm"
 	"aiops-agent/pkg/parse"
 	"errors"
-	"fmt"
 )
 
-func toChatResponse(resp ChatResponse) (*llm.ChatResponse, error) {
+func toDeepseekChatResponse(resp ChatResponse) (*llm.ChatResponse, error) {
 	var choice Choice
 	if len(resp.Choices) == 0 {
-		return nil, fmt.Errorf("deepseek response contains no choices")
+		return nil, errors.New("deepseek response contains no choices")
 	}
 	choice = resp.Choices[0]
 
@@ -21,8 +20,9 @@ func toChatResponse(resp ChatResponse) (*llm.ChatResponse, error) {
 		Model:        resp.Model,
 		FinishReason: choice.FinishReason,
 		Message: llm.Message{
-			Role:    choice.Message.Role,
-			Content: choice.Message.Content,
+			Role:      choice.Message.Role,
+			Content:   choice.Message.Content,
+			ToolCalls: toLLMToolCalls(choice.Message.ToolCalls),
 		},
 		Usage: llm.TokenUsage{
 			PromptTokens:     resp.Usage.PromptTokens,
@@ -34,29 +34,107 @@ func toChatResponse(resp ChatResponse) (*llm.ChatResponse, error) {
 	return res, nil
 }
 
-func toChatRequest(req *llm.ChatRequest) (*ChatRequest, error) {
+func toDeepseekChatRequest(req *llm.ChatRequest) (*ChatRequest, error) {
 	if req == nil {
 		return nil, errors.New("chat request cannot be nil")
-	}
-
-	if len(req.Messages) == 0 {
-		return nil, errors.New("messages cannot be empty")
 	}
 
 	messages := make([]Message, len(req.Messages))
 
 	for i, m := range req.Messages {
-		messages[i] = Message{
-			Role:    m.Role,
-			Content: m.Content,
-		}
+		messages[i] = toDeepseekMessage(m)
 	}
 
 	res := &ChatRequest{
 		Model:    req.Model,
 		Messages: messages,
 		Stream:   false,
+		Tools:    toDeepseekTools(req.Tools),
 	}
 
 	return res, nil
+}
+
+func toDeepseekToolDefinition(tool llm.ToolDefinition) ToolDefinition {
+	return ToolDefinition{
+		Type: tool.Type,
+		Function: FunctionDefinition{
+			Name:        tool.Function.Name,
+			Description: tool.Function.Description,
+			Parameters:  tool.Function.Parameters,
+		},
+	}
+}
+
+func toDeepseekTools(tools []llm.ToolDefinition) []ToolDefinition {
+	if len(tools) == 0 {
+		return nil
+	}
+
+	result := make([]ToolDefinition, len(tools))
+
+	for i, tool := range tools {
+		result[i] = toDeepseekToolDefinition(tool)
+	}
+
+	return result
+}
+
+func toDeepseekMessage(message llm.Message) Message {
+	return Message{
+		Role:       message.Role,
+		Content:    message.Content,
+		ToolCalls:  toDeepseekToolCall(message.ToolCalls),
+		ToolCallID: message.ToolCallID,
+		Name:       message.Name,
+	}
+}
+
+func toDeepseekToolCall(tcs []llm.ToolCall) []ToolCall {
+	if len(tcs) == 0 {
+		return nil
+	}
+
+	result := make([]ToolCall, len(tcs))
+
+	for i, tc := range tcs {
+		result[i] = ToolCall{
+			ID:       tc.ID,
+			Type:     tc.Type,
+			Function: toDeepseekFunctionCall(tc.Function),
+		}
+	}
+
+	return result
+}
+
+func toDeepseekFunctionCall(fc llm.FunctionCall) FunctionCall {
+	return FunctionCall{
+		Name:      fc.Name,
+		Arguments: fc.Arguments,
+	}
+}
+
+func toLLMToolCalls(tcs []ToolCall) []llm.ToolCall {
+	if len(tcs) == 0 {
+		return nil
+	}
+
+	result := make([]llm.ToolCall, len(tcs))
+	for i, tc := range tcs {
+		result[i] = llm.ToolCall{
+			ID:       tc.ID,
+			Type:     tc.Type,
+			Function: toLLMFunctionCall(tc.Function),
+		}
+	}
+
+	return result
+}
+
+func toLLMFunctionCall(fc FunctionCall) llm.FunctionCall {
+	return llm.FunctionCall{
+		Name:      fc.Name,
+		Arguments: fc.Arguments,
+	}
 }
