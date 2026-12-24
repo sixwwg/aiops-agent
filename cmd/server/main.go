@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,7 +13,9 @@ import (
 
 	"aiops-agent/internal/application/chat"
 	"aiops-agent/internal/config"
+	domainTool "aiops-agent/internal/domain/tool"
 	"aiops-agent/internal/infrastructure/llm/deepseek"
+	infrastructureTool "aiops-agent/internal/infrastructure/tool"
 	"aiops-agent/internal/interfaces/handler"
 	"aiops-agent/internal/interfaces/router"
 )
@@ -71,4 +74,25 @@ func main() {
 	}
 
 	log.Println("HTTP 服务已关闭")
+}
+
+func initTools() (*domainTool.Registry, error) {
+	registry := domainTool.NewRegistry()
+
+	tools := []domainTool.Tool{
+		infrastructureTool.NewCPUUsageTool(),
+		infrastructureTool.NewMemoryUsageTool(),
+	}
+
+	for _, t := range tools {
+		if err := registry.Register(t); err != nil {
+			return nil, fmt.Errorf(
+				"register tool %s failed: %w",
+				t.Name(),
+				err,
+			)
+		}
+	}
+
+	return registry, nil
 }

@@ -1,13 +1,12 @@
 package chat
 
 import (
-	"aiops-agent/internal/application/ports"
 	"aiops-agent/internal/domain/llm"
 	"context"
 )
 
 type ChatService struct {
-	client ports.LLMClient
+	client llm.LLMClient
 }
 
 type ChatInput struct {
@@ -17,7 +16,7 @@ type ChatInput struct {
 	ChatID  string
 }
 
-func NewChatService(client ports.LLMClient) *ChatService {
+func NewChatService(client llm.LLMClient) *ChatService {
 	return &ChatService{
 		client: client,
 	}
