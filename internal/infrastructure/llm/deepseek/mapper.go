@@ -3,6 +3,7 @@ package deepseek
 import (
 	"aiops-agent/internal/domain/llm"
 	"aiops-agent/pkg/parse"
+	"encoding/json"
 	"errors"
 )
 
@@ -111,7 +112,7 @@ func toDeepseekToolCall(tcs []llm.ToolCall) []ToolCall {
 func toDeepseekFunctionCall(fc llm.FunctionCall) FunctionCall {
 	return FunctionCall{
 		Name:      fc.Name,
-		Arguments: fc.Arguments,
+		Arguments: string(fc.Arguments),
 	}
 }
 
@@ -135,6 +136,6 @@ func toLLMToolCalls(tcs []ToolCall) []llm.ToolCall {
 func toLLMFunctionCall(fc FunctionCall) llm.FunctionCall {
 	return llm.FunctionCall{
 		Name:      fc.Name,
-		Arguments: fc.Arguments,
+		Arguments: json.RawMessage(fc.Arguments),
 	}
 }

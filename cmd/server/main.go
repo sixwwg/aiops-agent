@@ -13,6 +13,7 @@ import (
 
 	"aiops-agent/internal/application/chat"
 	"aiops-agent/internal/config"
+	"aiops-agent/internal/domain/agent"
 	domainTool "aiops-agent/internal/domain/tool"
 	"aiops-agent/internal/infrastructure/llm/deepseek"
 	infrastructureTool "aiops-agent/internal/infrastructure/tool"
@@ -31,8 +32,13 @@ func main() {
 		cfg.DeepSeekBaseURL,
 		cfg.LLMDefaultModel,
 	)
+	registry, err := initTools()
+	if err != nil {
+		log.Fatal("初始化工具失败：", err)
+	}
 
-	chatService := chat.NewChatService(llmClient)
+	engine, err := agent.NewAgentEngine(llmClient, registry, cfg.LLMDefaultModel, 10)
+	chatService := chat.NewChatService(engine)
 	chatHandler := handler.NewChatHandler(chatService)
 	router := router.NewRouter(chatHandler)
 

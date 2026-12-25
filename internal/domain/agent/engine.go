@@ -58,6 +58,7 @@ func (e *AgentEngine) Run(
 		chatReq := llm.ChatRequest{
 			Model:    e.model,
 			Messages: messages,
+			Tools:    e.registry.Definitions(),
 		}
 
 		// 2. 调用 LLM
@@ -82,7 +83,6 @@ func (e *AgentEngine) Run(
 					"finish reason is tool_calls, but tool calls is empty",
 				)
 			}
-
 			// 记录 Assistant 发起的工具调用
 			messages = append(messages, response.Message)
 
@@ -110,6 +110,9 @@ func (e *AgentEngine) executeToolCalls(
 
 	for _, toolCall := range toolCalls {
 		var result string
+
+		fmt.Printf("Tool Name: %s\n", toolCall.Function.Name)
+		fmt.Printf("Tool Arguments: %s\n", toolCall.Function.Arguments)
 
 		tool, ok := e.registry.Get(toolCall.Function.Name)
 		if !ok {

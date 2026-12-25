@@ -1,12 +1,13 @@
 package chat
 
 import (
+	"aiops-agent/internal/domain/agent"
 	"aiops-agent/internal/domain/llm"
 	"context"
 )
 
 type ChatService struct {
-	client llm.LLMClient
+	engine *agent.AgentEngine
 }
 
 type ChatInput struct {
@@ -16,9 +17,9 @@ type ChatInput struct {
 	ChatID  string
 }
 
-func NewChatService(client llm.LLMClient) *ChatService {
+func NewChatService(engine *agent.AgentEngine) *ChatService {
 	return &ChatService{
-		client: client,
+		engine: engine,
 	}
 }
 
@@ -27,14 +28,19 @@ func (chatS *ChatService) ChatByClient(
 	input ChatInput,
 ) (*llm.ChatResponse, error) {
 
-	req := chatS.toLLMChatRequest(input)
+	messages := chatS.toMessages(input)
 
-	resp, err := chatS.client.Chat(ctx, req)
+	_, content, err := chatS.engine.Run(ctx, messages)
 	if err != nil {
 		return nil, err
 	}
 
-	return resp, nil
+	return &llm.ChatResponse{
+		Message: llm.Message{
+			Role:    "assistant",
+			Content: content,
+		},
+	}, nil
 }
 
 func (chatS *ChatService) toLLMChatRequest(input ChatInput) llm.ChatRequest {
@@ -49,4 +55,13 @@ func (chatS *ChatService) toLLMChatRequest(input ChatInput) llm.ChatRequest {
 	}
 
 	return res
+}
+
+func (chatS *ChatService) toMessages(input ChatInput) []llm.Message {
+	return []llm.Message{
+		{
+			Role:    "user",
+			Content: input.Message,
+		},
+	}
 }
